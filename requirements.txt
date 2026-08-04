@@ -1,0 +1,10 @@
+openai
+python-dotenv
+pyyaml
+loguru
+requests
+pandas
+openpyxl
+reportlab
+beautifulsoup4
+schedule

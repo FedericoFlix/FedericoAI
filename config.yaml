@@ -1,0 +1,23 @@
+application:
+
+  name: FedericoAI
+
+  version: 0.1.0
+
+  language: es
+
+logging:
+
+  level: INFO
+
+  folder: logs
+
+database:
+
+  engine: sqlite
+
+  file: data/database/federico.db
+
+plugins:
+
+  folder: app/plugins

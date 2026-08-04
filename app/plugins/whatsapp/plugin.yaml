@@ -1,0 +1,9 @@
+name: whatsapp
+
+version: 1.0.0
+
+author: Federico
+
+description: Comunicación mediante WhatsApp
+
+enabled: true

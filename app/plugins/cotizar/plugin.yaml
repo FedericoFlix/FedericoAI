@@ -1,0 +1,9 @@
+name: cotizar
+
+version: 1.0.0
+
+author: Federico
+
+description: Motor de cotizaciones
+
+enabled: true

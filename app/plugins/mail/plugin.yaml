@@ -1,0 +1,9 @@
+name: mail
+
+version: 1.0.0
+
+author: Federico
+
+description: Gestión de correo electrónico
+
+enabled: true

@@ -1,3 +1,6 @@
+# ==========================
+# Aplicación
+# ==========================
 openai
 python-dotenv
 pyyaml
@@ -7,4 +10,11 @@ pandas
 openpyxl
 reportlab
 beautifulsoup4
-schedule
+
+# ==========================
+# Calidad
+# ==========================
+black
+ruff
+pytest
+pre-commit

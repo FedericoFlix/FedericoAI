@@ -1,0 +1,16 @@
+products:
+
+  - codigo: PVC001
+    descripcion: Caño PVC 110mm
+    unidad: metro
+    precio: 1500
+
+  - codigo: PVC002
+    descripcion: Caño PVC 50mm
+    unidad: metro
+    precio: 850
+
+  - codigo: PVC003
+    descripcion: Codo PVC 110mm
+    unidad: unidad
+    precio: 1200

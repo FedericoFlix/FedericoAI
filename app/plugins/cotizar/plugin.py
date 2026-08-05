@@ -1,24 +1,30 @@
 from app.core.plugin_base import PluginBase
 from app.domain.plugin_result import PluginResult
+from app.services.quotation.quotation_service import QuotationService
 
 
 class CotizarPlugin(PluginBase):
     name = "cotizar"
 
-    version = "1.0.0"
+    def __init__(self):
+        self.service = QuotationService()
 
     def execute(self, task):
-        cliente = task.payload.get("cliente")
+        data = task.payload
 
-        producto = task.payload.get("producto")
+        result = self.service.create(
+            data["producto"],
+            data["cantidad"],
+        )
 
-        cantidad = task.payload.get("cantidad")
+        if not result["success"]:
+            return PluginResult(
+                success=False,
+                message=result["message"],
+            )
 
         return PluginResult(
             success=True,
-            message=f"Cotización creada para {cliente}",
-            data={
-                "producto": producto,
-                "cantidad": cantidad,
-            },
+            message="Cotización creada",
+            data=result["quotation"],
         )

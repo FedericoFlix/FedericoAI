@@ -1,15 +1,12 @@
 from app.core.plugin_base import PluginBase
+from app.domain.plugin_result import PluginResult
 
 
 class WhatsAppPlugin(PluginBase):
     name = "whatsapp"
-    version = "1.0.0"
-
-    def initialize(self) -> None:
-        pass
 
     def execute(self, task):
-        return {}
-
-    def shutdown(self) -> None:
-        pass
+        return PluginResult(
+            success=True,
+            message="Plugin WhatsApp ejecutado",
+        )

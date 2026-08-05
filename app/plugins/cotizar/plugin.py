@@ -1,15 +1,24 @@
 from app.core.plugin_base import PluginBase
+from app.domain.plugin_result import PluginResult
 
 
 class CotizarPlugin(PluginBase):
     name = "cotizar"
+
     version = "1.0.0"
 
-    def initialize(self) -> None:
-        print("Plugin Cotizar inicializado")
+    def execute(self, task):
+        cliente = task.payload.get("cliente")
 
-    def execute(self, context: dict) -> dict:
-        return {"status": "ok", "message": "Cotización procesada"}
+        producto = task.payload.get("producto")
 
-    def shutdown(self) -> None:
-        print("Plugin Cotizar detenido")
+        cantidad = task.payload.get("cantidad")
+
+        return PluginResult(
+            success=True,
+            message=f"Cotización creada para {cliente}",
+            data={
+                "producto": producto,
+                "cantidad": cantidad,
+            },
+        )

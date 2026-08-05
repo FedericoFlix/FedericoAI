@@ -1,20 +1,14 @@
 from abc import ABC, abstractmethod
 
+from app.domain.plugin_result import PluginResult
+from app.domain.task import Task
+
 
 class PluginBase(ABC):
-    """Clase base para todos los plugins."""
-
-    name: str = ""
-    version: str = "0.0.1"
+    name = ""
+    version = "1.0.0"
 
     @abstractmethod
-    def initialize(self) -> None:
-        """Inicializa el plugin."""
-
-    @abstractmethod
-    def shutdown(self) -> None:
-        """Libera recursos."""
-
-    @abstractmethod
-    def execute(self, task: dict) -> dict:
+    def execute(self, task: Task) -> PluginResult:
         """Ejecuta una tarea."""
+        pass

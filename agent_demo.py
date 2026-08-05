@@ -11,7 +11,7 @@ def main():
 
     agent = Agent(router)
 
-    result = agent.process("Necesito cotizar 20 caños PVC 110mm")
+    result = agent.process("Necesito cotizar 15 caños PVC 110mm")
 
     print("\nResultado")
     print("--------------------")

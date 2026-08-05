@@ -1,26 +1,24 @@
-from app.domain.enums import TaskAction
 from app.domain.task import Task
+from app.services.intent.intent_service import IntentService
 
 
 class Agent:
     def __init__(self, router):
         self.router = router
+        self.intent_service = IntentService()
 
     def process(self, message: str):
-        task = self.interpret(message)
+        intent = self.intent_service.analyze(message)
+
+        if not intent["success"]:
+            raise ValueError(intent["message"])
+
+        task = Task(
+            action=intent["action"],
+            payload={
+                "producto": intent["producto"],
+                "cantidad": intent["cantidad"],
+            },
+        )
 
         return self.router.dispatch(task)
-
-    def interpret(self, message: str):
-        text = message.lower()
-
-        if "cotizar" in text or "cotización" in text:
-            return Task(
-                action=TaskAction.COTIZAR,
-                payload={
-                    "producto": "Caño PVC 110mm",
-                    "cantidad": 20,
-                },
-            )
-
-        raise ValueError("No pude interpretar la solicitud")

@@ -1,0 +1,66 @@
+[1mdiff --git a/agent_demo.py b/agent_demo.py[m
+[1mindex dcea1ed..ab2787c 100644[m
+[1m--- a/agent_demo.py[m
+[1m+++ b/agent_demo.py[m
+[36m@@ -4,6 +4,7 @@[m [mfrom app.core.router import Router[m
+ [m
+ [m
+ def main():[m
+[32m+[m
+     manager = PluginManager()[m
+     manager.initialize()[m
+ [m
+[36m@@ -11,7 +12,7 @@[m [mdef main():[m
+ [m
+     agent = Agent(router)[m
+ [m
+[31m-    result = agent.process("Necesito cotizar 20 caños PVC 110mm")[m
+[32m+[m[32m    result = agent.process("Necesito cotizar 15 caños PVC 110mm")[m
+ [m
+     print("\nResultado")[m
+     print("--------------------")[m
+[1mdiff --git a/app/core/agent.py b/app/core/agent.py[m
+[1mindex e1f8f92..fbe0839 100644[m
+[1m--- a/app/core/agent.py[m
+[1m+++ b/app/core/agent.py[m
+[36m@@ -1,26 +1,27 @@[m
+ from app.domain.enums import TaskAction[m
+ from app.domain.task import Task[m
+[32m+[m[32mfrom app.services.intent.intent_service import IntentService[m
+ [m
+ [m
+ class Agent:[m
+[32m+[m
+     def __init__(self, router):[m
+         self.router = router[m
+[32m+[m[32m        self.intent_service = IntentService()[m
+ [m
+     def process(self, message: str):[m
+[31m-        task = self.interpret(message)[m
+ [m
+[31m-        return self.router.dispatch(task)[m
+[32m+[m[32m        intent = self.intent_service.analyze(message)[m
+ [m
+[31m-    def interpret(self, message: str):[m
+[31m-        text = message.lower()[m
+[32m+[m[32m        if not intent["success"]:[m
+[32m+[m[32m            raise ValueError(intent["message"])[m
+ [m
+[31m-        if "cotizar" in text or "cotización" in text:[m
+[31m-            return Task([m
+[31m-                action=TaskAction.COTIZAR,[m
+[31m-                payload={[m
+[31m-                    "producto": "Caño PVC 110mm",[m
+[31m-                    "cantidad": 20,[m
+[31m-                },[m
+[31m-            )[m
+[32m+[m[32m        task = Task([m
+[32m+[m[32m            action=intent["action"],[m
+[32m+[m[32m            payload={[m
+[32m+[m[32m                "producto": intent["producto"],[m
+[32m+[m[32m                "cantidad": intent["cantidad"],[m
+[32m+[m[32m            },[m
+[32m+[m[32m        )[m
+ [m
+[31m-        raise ValueError("No pude interpretar la solicitud")[m
+[32m+[m[32m        return self.router.dispatch(task)[m

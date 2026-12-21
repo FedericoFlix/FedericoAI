@@ -1,4 +1,4 @@
-from enum import StrEnum
+﻿from enum import StrEnum
 
 
 class TaskStatus(StrEnum):
@@ -12,3 +12,4 @@ class TaskAction(StrEnum):
     COTIZAR = "cotizar"
     MAIL = "mail"
     WHATSAPP = "whatsapp"
+    ODOO = "odoo"

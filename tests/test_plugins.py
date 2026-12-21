@@ -1,4 +1,4 @@
-from app.core.plugin_manager import PluginManager
+﻿from app.core.plugin_manager import PluginManager
 
 
 def test_plugins_are_discovered():
@@ -6,4 +6,5 @@ def test_plugins_are_discovered():
 
     manager.initialize()
 
-    assert manager.count() == 3
+    assert manager.count() == 4
+

@@ -1,0 +1,5 @@
+﻿name: odoo
+version: 0.7.0
+author: Federico
+description: Integración con Odoo 20 para gestión de compras
+enabled: true

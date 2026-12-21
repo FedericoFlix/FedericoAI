@@ -21,6 +21,7 @@ class CotizarPlugin(PluginBase):
             return PluginResult(
                 success=False,
                 message=result["message"],
+                data=result.get("quotation_request"),
             )
 
         return PluginResult(

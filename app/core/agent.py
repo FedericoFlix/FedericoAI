@@ -189,10 +189,11 @@ class Agent:
 
             for _ in range(8):
                 completion = await client.chat.completions.create(
-                    model=model,
-                    messages=messages,
-                    tools=tools,
-                    tool_choice="auto",
+			model=model,
+    			messages=messages,
+    			tools=tools,
+    			tool_choice="auto",
+    			reasoning_effort="none",
                 )
                 assistant_message = completion.choices[0].message
                 tool_calls = assistant_message.tool_calls or []

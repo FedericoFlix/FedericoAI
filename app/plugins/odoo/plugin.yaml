@@ -1,5 +1,5 @@
-﻿name: odoo
-version: 0.7.0
+name: odoo
+version: 0.8.0
 author: Federico
-description: Integración con Odoo 20 para gestión de compras
+description: Integración híbrida con Odoo 20 mediante MCP y JSON-2
 enabled: true

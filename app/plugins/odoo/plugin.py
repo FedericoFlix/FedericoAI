@@ -8,7 +8,7 @@ from app.services.odoo.odoo_service import OdooService
 
 class OdooPlugin(PluginBase):
     name = "odoo"
-    version = "0.8.0"
+    version = "0.9.0"
 
     def __init__(self):
         # JSON-2 se conserva para procesos determinísticos del cotizador.

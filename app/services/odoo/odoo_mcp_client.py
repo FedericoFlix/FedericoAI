@@ -35,6 +35,8 @@ class OdooMCPClient:
     def _plain(value: Any) -> Any:
         if value is None:
             return None
+        if isinstance(value, bytes):
+            return value
         if isinstance(value, (dict, list, str, int, float, bool)):
             return value
         if hasattr(value, "model_dump"):
@@ -62,10 +64,13 @@ class OdooMCPClient:
         if not isinstance(input_schema, dict):
             input_schema = {"type": "object", "properties": {}}
 
-        read_only = annotations.get(
-            "readOnlyHint",
-            annotations.get("read_only_hint", False),
-        ) is True
+        read_only = (
+            annotations.get(
+                "readOnlyHint",
+                annotations.get("read_only_hint", False),
+            )
+            is True
+        )
 
         return {
             "name": getattr(tool, "name", ""),
@@ -103,9 +108,7 @@ class OdooMCPClient:
             url=self.url,
             headers=headers,
             timeout=timedelta(seconds=self.timeout_seconds),
-            sse_read_timeout=timedelta(
-                seconds=self.sse_read_timeout_seconds
-            ),
+            sse_read_timeout=timedelta(seconds=self.sse_read_timeout_seconds),
         ) as (read_stream, write_stream, _get_session_id):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
@@ -135,12 +138,16 @@ class OdooMCPClient:
     def _normalize_call_result(tool_name: str, result: Any) -> dict:
         content_items = []
         for item in getattr(result, "content", []) or []:
+            resource = getattr(item, "resource", None)
+            resource_link = getattr(item, "uri", None)
             content_items.append(
                 {
                     "type": getattr(item, "type", "unknown"),
                     "text": getattr(item, "text", None),
                     "data": getattr(item, "data", None),
                     "mime_type": getattr(item, "mimeType", None),
+                    "resource": OdooMCPClient._plain(resource),
+                    "uri": resource_link,
                 }
             )
 
@@ -157,6 +164,64 @@ class OdooMCPClient:
             "structured_content": OdooMCPClient._plain(structured),
         }
 
+    @staticmethod
+    def extract_pdf(result: dict) -> dict:
+        """Extrae el primer PDF informado por una respuesta MCP normalizada."""
+
+        def find_embedded_pdf(value):
+            if isinstance(value, dict):
+                mime_type = str(
+                    value.get("mimeType")
+                    or value.get("mime_type")
+                    or value.get("content_type")
+                    or ""
+                ).lower()
+                if mime_type == "application/pdf":
+                    return {
+                        "success": True,
+                        "mime_type": mime_type,
+                        "data": value.get("blob") or value.get("data"),
+                        "filename": value.get("filename") or value.get("name"),
+                        "uri": value.get("uri"),
+                    }
+                for child in value.values():
+                    found = find_embedded_pdf(child)
+                    if found:
+                        return found
+            elif isinstance(value, list):
+                for child in value:
+                    found = find_embedded_pdf(child)
+                    if found:
+                        return found
+            return None
+
+        for item in result.get("content", []) or []:
+            mime_type = (item.get("mime_type") or "").lower()
+            resource = item.get("resource") or {}
+            if not isinstance(resource, dict):
+                resource = {}
+            resource_mime = str(
+                resource.get("mimeType") or resource.get("mime_type") or ""
+            ).lower()
+            if mime_type == "application/pdf" or resource_mime == "application/pdf":
+                return {
+                    "success": True,
+                    "mime_type": "application/pdf",
+                    "data": item.get("data") or resource.get("blob"),
+                    "text": item.get("text") or resource.get("text"),
+                    "filename": resource.get("filename") or resource.get("name"),
+                    "uri": item.get("uri") or resource.get("uri"),
+                }
+
+        structured_pdf = find_embedded_pdf(result.get("structured_content"))
+        if structured_pdf:
+            return structured_pdf
+
+        return {
+            "success": False,
+            "message": "La respuesta MCP no contiene un archivo PDF.",
+        }
+
     async def call_tool(
         self,
         tool_name: str,
@@ -164,7 +229,10 @@ class OdooMCPClient:
         approved: bool = False,
     ) -> dict:
         if not tool_name:
-            return {"success": False, "message": "Falta el nombre de la herramienta MCP."}
+            return {
+                "success": False,
+                "message": "Falta el nombre de la herramienta MCP.",
+            }
 
         arguments = arguments or {}
 
@@ -179,7 +247,10 @@ class OdooMCPClient:
                 if tool is None:
                     return {
                         "success": False,
-                        "message": f"La herramienta '{tool_name}' no está disponible en Odoo MCP.",
+                        "message": (
+                            f"La herramienta '{tool_name}' no está disponible "
+                            "en Odoo MCP."
+                        ),
                     }
 
                 metadata = self.normalize_tool(tool)

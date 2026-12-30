@@ -18,7 +18,7 @@ async def main():
     manager.initialize()
     agent = Agent(Router(manager))
 
-    print("\nFedericoAI v0.8 — Agente Odoo MCP + JSON-2")
+    print("\nFedericoAI v0.9 — Agente Odoo MCP + JSON-2 + WhatsApp")
     print("Escribí 'salir' para terminar.\n")
 
     while True:
@@ -35,19 +35,21 @@ async def main():
 
         result = await agent.process_ai(message)
 
-        if result.get("status") == "approval_required":
+        while result.get("status") == "approval_required":
             print("\nOPERACIÓN PENDIENTE DE APROBACIÓN")
             print(f"Herramienta: {result.get('tool_name')}")
             print(f"Descripción: {result.get('description')}")
             print(json.dumps(result.get("arguments", {}), ensure_ascii=False, indent=2))
-            confirmation = input("Para ejecutar exactamente esta operación escribí APROBAR: ").strip()
+            confirmation = input(
+                "Para ejecutar exactamente esta operación escribí APROBAR: "
+            ).strip()
 
             if confirmation == "APROBAR":
                 result = await agent.approve_pending(result["approval_id"])
             else:
                 result = {
                     "status": "cancelled",
-                    "message": "Operación cancelada. No se modificó Odoo.",
+                    "message": "Operación cancelada. No se ejecutó.",
                 }
 
         print_result(result)

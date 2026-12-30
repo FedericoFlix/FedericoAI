@@ -6,6 +6,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
+throw 'Este actualizador v0.8 está archivado y ya no debe ejecutarse. Contiene el agente anterior con OpenAI y podría sobrescribir la versión Gemini. Usá el código actual de FedericoAI.'
+
 $ExpectedCommit = 'c74f5687530df50db34db67c4133d37fa2fba8f2'
 $Timestamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $BackupRoot = Join-Path $env:TEMP "FedericoAI_v0.8_backup_$Timestamp"

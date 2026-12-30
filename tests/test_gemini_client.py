@@ -76,7 +76,8 @@ def test_gemini_adapter_normalizes_function_calls_and_text():
                                 name="lookup",
                                 args={"query": "proveedores"},
                                 id="gemini-call-1",
-                            )
+                            ),
+                            thought_signature="signature-1",
                         ),
                     ]
                 )
@@ -92,6 +93,37 @@ def test_gemini_adapter_normalizes_function_calls_and_text():
         "query": "proveedores"
     }
     assert message.model_dump()["tool_calls"][0]["id"] == "gemini-call-1"
+    assert message.model_dump()["tool_calls"][0]["thought_signature"] == "signature-1"
+
+    _, contents = GeminiModel(client=None)._convert_messages([message.model_dump()])
+    assert contents[0]["parts"][1]["thoughtSignature"] == "signature-1"
+
+
+def test_gemini_adapter_does_not_read_text_for_function_calls():
+    class Response:
+        candidates = [
+            SimpleNamespace(
+                content=SimpleNamespace(
+                    parts=[
+                        SimpleNamespace(
+                            function_call=SimpleNamespace(
+                                name="lookup",
+                                args={},
+                                id="gemini-call-2",
+                            )
+                        )
+                    ]
+                )
+            )
+        ]
+
+        @property
+        def text(self):
+            raise AssertionError("text should not be read for a function call")
+
+    message = GeminiModel._normalize_response(Response()).choices[0].message
+
+    assert message.tool_calls[0].function.name == "lookup"
 
 
 def test_clean_schema_removes_fields_unsupported_by_gemini():

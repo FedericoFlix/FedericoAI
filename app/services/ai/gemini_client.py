@@ -68,15 +68,15 @@ class GeminiModel:
                     name = function.get("name", "")
                     call_id = call.get("id") or str(uuid4())
                     self._function_names_by_id[call_id] = name
-                    parts.append(
-                        {
-                            "functionCall": {
-                                "id": call_id,
-                                "name": name,
-                                "args": self._json_value(function.get("arguments")),
-                            }
-                        }
-                    )
+                    function_call = {
+                        "id": call_id,
+                        "name": name,
+                        "args": self._json_value(function.get("arguments")),
+                    }
+                    part = {"functionCall": function_call}
+                    if call.get("thought_signature") is not None:
+                        part["thoughtSignature"] = call["thought_signature"]
+                    parts.append(part)
                 if parts:
                     contents.append({"role": "model", "parts": parts})
             elif role == "tool":
@@ -136,6 +136,11 @@ class GeminiModel:
                 function_call = part.get("functionCall") or part.get("function_call")
             if function_call is None:
                 continue
+            thought_signature = getattr(part, "thought_signature", None)
+            if thought_signature is None and isinstance(part, dict):
+                thought_signature = part.get(
+                    "thoughtSignature", part.get("thought_signature")
+                )
             if isinstance(function_call, dict):
                 name = function_call.get("name", "")
                 arguments = function_call.get("args") or {}
@@ -144,18 +149,23 @@ class GeminiModel:
                 name = getattr(function_call, "name", "")
                 arguments = getattr(function_call, "args", None) or {}
                 call_id = getattr(function_call, "id", None) or str(uuid4())
-            tool_calls.append(
-                SimpleNamespace(
-                    id=call_id,
-                    function=SimpleNamespace(
-                        name=name,
-                        arguments=json.dumps(arguments, ensure_ascii=False),
-                    ),
+                if thought_signature is None:
+                    thought_signature = getattr(
+                        function_call, "thought_signature", None
+                    )
+            call = SimpleNamespace(
+                id=call_id,
+                function=SimpleNamespace(
+                    name=name,
+                    arguments=json.dumps(arguments, ensure_ascii=False),
                 )
             )
+            if thought_signature is not None:
+                call.thought_signature = thought_signature
+            tool_calls.append(call)
 
         text = "\n".join(text_parts)
-        if not text:
+        if not text and not tool_calls:
             try:
                 text = response.text
             except (AttributeError, ValueError):
@@ -172,6 +182,11 @@ class GeminiModel:
                             "name": call.function.name,
                             "arguments": call.function.arguments,
                         },
+                        **(
+                            {"thought_signature": call.thought_signature}
+                            if hasattr(call, "thought_signature")
+                            else {}
+                        ),
                     }
                     for call in tool_calls
                 ]

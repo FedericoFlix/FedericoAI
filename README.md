@@ -24,18 +24,38 @@ ODOO_MCP_URL=https://tu-instancia.odoo.com/mcp
 ODOO_MCP_API_KEY=API_KEY_CON_AMBITO_MCP
 ODOO_MCP_TIMEOUT=30
 ODOO_MCP_SSE_READ_TIMEOUT=300
-AI_PROVIDER=ollama
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=qwen2.5:7b
-OLLAMA_TIMEOUT=180
-OLLAMA_CONTEXT_LENGTH=16384
-GEMINI_API_KEY=API_KEY_GEMINI
-GEMINI_MODEL=MODELO_GEMINI_DISPONIBLE
+AI_PROVIDER=deepseek
+DEEPSEEK_API_KEY=API_KEY_DEEPSEEK
+DEEPSEEK_MODEL=deepseek-chat
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_TIMEOUT=120
 WHATSAPP_API_URL=https://graph.facebook.com
 WHATSAPP_API_VERSION=VERSION_VIGENTE_DE_GRAPH_API
 WHATSAPP_PHONE_NUMBER_ID=ID_DEL_NUMERO_DE_WHATSAPP_BUSINESS
 WHATSAPP_ACCESS_TOKEN=TOKEN_DE_WHATSAPP_BUSINESS
 WHATSAPP_TIMEOUT=30
+```
+
+DeepSeek requiere una cuenta y una API key propia. Su API cloud cobra por uso
+y sus límites dependen de la cuenta; no es una opción de uso ilimitado gratuito.
+FedericoAI usa sus llamadas a funciones para operar con las herramientas MCP de
+Odoo y conserva la aprobación explícita para las escrituras.
+
+Para usar Ollama local en lugar de DeepSeek, cambiá `AI_PROVIDER` y configurá:
+
+```dotenv
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5:7b
+OLLAMA_TIMEOUT=180
+OLLAMA_CONTEXT_LENGTH=16384
+```
+
+Para volver a Gemini, seleccioná `AI_PROVIDER=gemini` y configurá:
+
+```dotenv
+GEMINI_API_KEY=API_KEY_GEMINI
+GEMINI_MODEL=MODELO_GEMINI_DISPONIBLE
 ```
 
 Para usar el agente sin cuota de API, instalá [Ollama para Windows](https://ollama.com/download/windows), abrí PowerShell y descargá un modelo local con:

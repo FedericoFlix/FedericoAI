@@ -11,6 +11,7 @@ from app.core.config import Config
 from app.core.paths import PROJECT_ROOT
 from app.domain.enums import TaskAction
 from app.domain.task import Task
+from app.services.ai.deepseek_client import DeepSeekClient
 from app.services.ai.gemini_client import GeminiClient
 from app.services.ai.ollama_client import OllamaClient
 from app.services.intent.intent_service import IntentService
@@ -23,9 +24,9 @@ class Agent:
     """Agente de FedericoAI.
 
     process() conserva el flujo determinístico existente.
-    process_ai() incorpora selección de herramientas mediante Gemini u Ollama,
-    consulta herramientas MCP de Odoo y mantiene las escrituras detrás de una
-    aprobación explícita del usuario.
+    process_ai() incorpora selección de herramientas mediante proveedores
+    compatibles, consulta herramientas MCP de Odoo y mantiene las escrituras
+    detrás de una aprobación explícita del usuario.
     """
 
     def __init__(self, router):
@@ -133,8 +134,43 @@ class Agent:
             self._ai_model = model
             return self._ai_client, self._ai_model
 
+        if provider == "deepseek":
+            deepseek_config = ai_config.get("deepseek", {})
+            api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+            model = os.getenv(
+                "DEEPSEEK_MODEL",
+                deepseek_config.get("model", "deepseek-chat"),
+            ).strip()
+            base_url = os.getenv(
+                "DEEPSEEK_BASE_URL",
+                deepseek_config.get("base_url", "https://api.deepseek.com"),
+            ).strip()
+            try:
+                timeout = float(
+                    os.getenv(
+                        "DEEPSEEK_TIMEOUT",
+                        deepseek_config.get("timeout", 120),
+                    )
+                )
+            except ValueError as error:
+                raise RuntimeError(
+                    "DEEPSEEK_TIMEOUT debe ser un número de segundos."
+                ) from error
+            if not api_key or not model or not base_url:
+                raise RuntimeError(
+                    "Para usar DeepSeek configurá DEEPSEEK_API_KEY y "
+                    "DEEPSEEK_MODEL en el archivo .env."
+                )
+            self._ai_client = DeepSeekClient(
+                api_key=api_key,
+                base_url=base_url,
+                timeout=timeout,
+            )
+            self._ai_model = model
+            return self._ai_client, self._ai_model
+
         if provider != "gemini":
-            raise RuntimeError("AI_PROVIDER debe ser 'ollama' o 'gemini'.")
+            raise RuntimeError("AI_PROVIDER debe ser 'ollama', 'deepseek' o 'gemini'.")
 
         gemini_config = ai_config.get("gemini", {})
         api_key = os.getenv("GEMINI_API_KEY", "")
@@ -142,7 +178,7 @@ class Agent:
         if not api_key or not model:
             raise RuntimeError(
                 "Para usar Gemini configurá GEMINI_API_KEY y GEMINI_MODEL; "
-                "para usar Ollama local configurá AI_PROVIDER=ollama."
+                "para usar DeepSeek configurá AI_PROVIDER=deepseek."
             )
 
         try:

@@ -24,7 +24,12 @@ plugins:
 
 ai:
 
-  provider: ollama
+  provider: deepseek
+
+  deepseek:
+    base_url: https://api.deepseek.com
+    model: deepseek-chat
+    timeout: 120
 
   ollama:
     base_url: http://localhost:11434

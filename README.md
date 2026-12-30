@@ -1,14 +1,16 @@
 # FedericoAI
 
-Asistente IA modular con arquitectura de plugins.
+Asistente IA modular con arquitectura híbrida de Odoo MCP y JSON-2.
 
-## v0.8.0 — Base híbrida Odoo MCP + JSON-2
+## Estado actual
 
-Se incorpora el cliente del servidor MCP nativo de Odoo 20 y se conserva la integración JSON-2 existente.
+La base v0.8 se amplió con Gemini, contexto inicial automático, memoria por sesión,
+continuidad después de aprobación, preparación de solicitudes multiartículo y
+envío de PDFs por WhatsApp Business Cloud API con aprobación separada.
 
 - **MCP:** descubrimiento dinámico e invocación de herramientas expuestas por Odoo.
 - **JSON-2:** se mantiene como conexión especializada del cotizador y para las reglas de negocio determinísticas.
-- **Agente IA:** `Agent.process_ai()` utiliza OpenAI tool-calling para interpretar instrucciones en lenguaje natural.
+- **Agente IA:** `Agent.process_ai()` utiliza el SDK oficial de Gemini para interpretar instrucciones y llamar herramientas.
 - **Aprobaciones:** las herramientas MCP sin `readOnlyHint=true` quedan bloqueadas hasta una aprobación explícita. Las aprobaciones pendientes vencen a los 10 minutos.
 - **Compatibilidad:** `Agent.process()` y los plugins `cotizar`, `mail` y `whatsapp` se conservan.
 
@@ -22,8 +24,13 @@ ODOO_MCP_URL=https://tu-instancia.odoo.com/mcp
 ODOO_MCP_API_KEY=API_KEY_CON_AMBITO_MCP
 ODOO_MCP_TIMEOUT=30
 ODOO_MCP_SSE_READ_TIMEOUT=300
-OPENAI_API_KEY=API_KEY_OPENAI
-OPENAI_MODEL=MODELO_DISPONIBLE
+GEMINI_API_KEY=API_KEY_GEMINI
+GEMINI_MODEL=MODELO_GEMINI_DISPONIBLE
+WHATSAPP_API_URL=https://graph.facebook.com
+WHATSAPP_API_VERSION=VERSION_VIGENTE_DE_GRAPH_API
+WHATSAPP_PHONE_NUMBER_ID=ID_DEL_NUMERO_DE_WHATSAPP_BUSINESS
+WHATSAPP_ACCESS_TOKEN=TOKEN_DE_WHATSAPP_BUSINESS
+WHATSAPP_TIMEOUT=30
 ```
 
 La API Key MCP debe crearse en Odoo con el ámbito **MCP**. No reutilices automáticamente la API Key JSON-2: ambas conexiones mantienen credenciales separadas. El endpoint MCP es la URL de la base de datos seguida de `/mcp`.
@@ -50,12 +57,22 @@ Ejemplos:
 
 Cuando el modelo proponga una herramienta que pueda modificar Odoo, la consola muestra el nombre y los argumentos. La operación solo se ejecuta si escribís exactamente `APROBAR`.
 
+El agente puede preparar una solicitud de cotización o una orden de compra desde
+una lista de productos y cantidades. Después de crear el documento por MCP, si Odoo
+devuelve un PDF como recurso, queda disponible dentro de esa sesión. El envío del
+PDF requiere una segunda aprobación y el número del destinatario.
+
+El plugin de WhatsApp usa la secuencia de carga de medios y envío de documento de
+WhatsApp Business Cloud API. Configurá una versión vigente de Graph API, el ID del
+número y un token válido. El éxito informado corresponde a la aceptación de la API,
+no a la confirmación posterior de entrega al teléfono.
+
 ## Arquitectura
 
 ```text
 Usuario
   ↓ lenguaje natural
-Agent (OpenAI tool-calling)
+Agent (Gemini function calling)
   ↓
 Router / Plugins
   ├── cotizar → QuotationService → OdooService → JSON-2
@@ -71,7 +88,7 @@ python -m compileall app
 python -m pytest -q
 ```
 
-Las pruebas nuevas usan dobles de prueba y no ejecutan operaciones reales en Odoo. La validación de conectividad real requiere completar las credenciales MCP y OpenAI en `.env`.
+Las pruebas usan dobles locales y no ejecutan operaciones reales en Odoo, Gemini ni WhatsApp. La validación real requiere completar las credenciales Gemini y MCP en `.env`.
 
 ## Alcance de esta entrega
 

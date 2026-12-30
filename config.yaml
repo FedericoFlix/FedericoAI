@@ -21,3 +21,15 @@ database:
 plugins:
 
   folder: app/plugins
+
+ai:
+
+  provider: ollama
+
+  ollama:
+    base_url: http://localhost:11434
+    model: qwen2.5:7b
+    timeout: 180
+
+  gemini:
+    model: ""

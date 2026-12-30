@@ -7,6 +7,7 @@ from uuid import uuid4
 from dotenv import load_dotenv
 
 from app.core.paths import PROJECT_ROOT
+from app.core.config import Config
 from app.domain.enums import TaskAction
 from app.domain.task import Task
 from app.services.ai.gemini_client import GeminiClient
@@ -82,14 +83,26 @@ class Agent:
             return self._ai_client, self._ai_model
 
         load_dotenv(PROJECT_ROOT / ".env")
-        provider = os.getenv("AI_PROVIDER", "gemini").strip().lower()
+        ai_config = Config().get().get("ai", {})
+        provider = os.getenv(
+            "AI_PROVIDER", ai_config.get("provider", "gemini")
+        ).strip().lower()
         if provider == "ollama":
-            model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b").strip()
+            ollama_config = ai_config.get("ollama", {})
+            model = os.getenv(
+                "OLLAMA_MODEL", ollama_config.get("model", "qwen2.5:7b")
+            ).strip()
             base_url = os.getenv(
-                "OLLAMA_BASE_URL", "http://localhost:11434"
+                "OLLAMA_BASE_URL",
+                ollama_config.get("base_url", "http://localhost:11434"),
             ).strip()
             try:
-                timeout = float(os.getenv("OLLAMA_TIMEOUT", "180"))
+                timeout = float(
+                    os.getenv(
+                        "OLLAMA_TIMEOUT",
+                        ollama_config.get("timeout", 180),
+                    )
+                )
             except ValueError as error:
                 raise RuntimeError(
                     "OLLAMA_TIMEOUT debe ser un número de segundos."
@@ -105,8 +118,11 @@ class Agent:
         if provider != "gemini":
             raise RuntimeError("AI_PROVIDER debe ser 'ollama' o 'gemini'.")
 
+        gemini_config = ai_config.get("gemini", {})
         api_key = os.getenv("GEMINI_API_KEY", "")
-        model = os.getenv("GEMINI_MODEL", "")
+        model = os.getenv(
+            "GEMINI_MODEL", gemini_config.get("model", "")
+        ).strip()
         if not api_key or not model:
             raise RuntimeError(
                 "Para usar Gemini configurá GEMINI_API_KEY y GEMINI_MODEL; "

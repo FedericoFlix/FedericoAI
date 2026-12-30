@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111313">
+    <meta name="description" content="Prototipo independiente de la interfaz de FedericoAI.">
+    <title>FedericoAI — Asistente de trabajo</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M16 3.5 27 9.75v12.5L16 28.5 5 22.25V9.75L16 3.5Z" stroke="currentColor" stroke-width="1.5"/>
+              <path d="m11 20 5-10 5 10m-7.5-4h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span>federico<span class="brand-light">ai</span></span>
+          <button class="icon-button sidebar-close" id="closeSidebar" aria-label="Cerrar menú">
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+
+        <button class="new-chat" id="newChat">
+          <span class="plus" aria-hidden="true">＋</span>
+          <span>Nueva conversación</span>
+          <span class="shortcut">⌘ K</span>
+        </button>
+
+        <div class="sidebar-label">ESPACIO DE TRABAJO</div>
+        <button class="workspace active">
+          <span class="workspace-icon" aria-hidden="true">◈</span>
+          <span>Asistente general</span>
+          <span class="chevron" aria-hidden="true">⌄</span>
+        </button>
+
+        <div class="sidebar-label recent-label">RECIENTES</div>
+        <nav class="conversation-list" aria-label="Conversaciones recientes">
+          <button class="conversation selected"><span class="nav-dot"></span>Resumen de ventas</button>
+          <button class="conversation"><span class="nav-dot"></span>Revisar órdenes pendientes</button>
+          <button class="conversation"><span class="nav-dot"></span>Consulta de productos</button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="local-card">
+            <div class="local-top">
+              <span class="status-pulse"></span>
+              <span>IA local</span>
+              <span class="local-on">ACTIVA</span>
+            </div>
+            <p>Tu modelo corre en este dispositivo.</p>
+            <div class="resource-row"><span>Uso de memoria</span><strong>4.2 GB</strong></div>
+            <div class="meter"><span></span></div>
+          </div>
+          <button class="profile-button">
+            <span class="avatar">F</span>
+            <span class="profile-copy"><strong>Federico</strong><small>Espacio personal</small></span>
+            <span class="more" aria-hidden="true">···</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="icon-button menu-button" id="openSidebar" aria-label="Abrir menú">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div class="breadcrumb"><span>Asistente general</span><span class="crumb-sep">/</span><strong>Chat</strong></div>
+          </div>
+          <div class="topbar-actions">
+            <div class="model-picker">
+              <span class="model-indicator"></span>
+              <span>Qwen 2.5</span>
+              <span class="model-size">7B</span>
+              <span class="chevron" aria-hidden="true">⌄</span>
+            </div>
+            <button class="icon-button settings-button" aria-label="Configuración" title="Configuración">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg>
+            </button>
+            <div class="avatar top-avatar" aria-label="Perfil de Federico">F</div>
+          </div>
+        </header>
+
+        <section class="chat-area" id="chatArea">
+          <div class="chat-content" id="chatContent">
+            <div class="date-divider"><span></span><small>HOY, 10:42</small><span></span></div>
+
+            <article class="message user-message">
+              <div class="message-body">
+                <div class="message-meta"><span>Vos</span><time>10:42</time></div>
+                <div class="user-bubble">¿Me hacés un resumen de las ventas de esta semana?</div>
+              </div>
+              <div class="avatar message-avatar">F</div>
+            </article>
+
+            <article class="message assistant-message">
+              <div class="assistant-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 27 9.75v12.5L16 28.5 5 22.25V9.75L16 3.5Z" stroke="currentColor" stroke-width="1.5"/><path d="m11 20 5-10 5 10m-7.5-4h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="message-body">
+                <div class="message-meta"><span>FedericoAI</span><time>10:42</time><span class="reply-status"><i></i> Listo</span></div>
+                <div class="assistant-copy">
+                  <p>Claro. Encontré <strong>24 ventas</strong> registradas esta semana. Acá va el resumen:</p>
+                  <div class="summary-grid">
+                    <div class="summary-card"><span>VENTAS TOTALES</span><strong>$ 18.450.000</strong><small class="positive">↑ 12,8% <span>vs. semana pasada</span></small></div>
+                    <div class="summary-card"><span>ÓRDENES</span><strong>24</strong><small>En 5 días hábiles</small></div>
+                    <div class="summary-card"><span>PROMEDIO POR VENTA</span><strong>$ 768.750</strong><small>Ticket promedio</small></div>
+                  </div>
+                  <p class="insight"><span class="insight-icon">✳</span><span><strong>Lo más destacado</strong><br>El martes fue el día con mayor actividad, con 8 ventas y un total de $ 6.200.000.</span></p>
+                  <div class="source-row"><span class="source-icon">↗</span><span>Datos de ventas</span><span class="source-separator">·</span><span>Actualizado ahora</span><span class="source-check">✓</span></div>
+                </div>
+                <div class="message-tools">
+                  <button class="tool-button" aria-label="Copiar respuesta" title="Copiar respuesta">▢</button>
+                  <button class="tool-button" aria-label="Respuesta útil" title="Respuesta útil">♧</button>
+                  <button class="tool-button" aria-label="Respuesta no útil" title="Respuesta no útil">♧</button>
+                  <span class="tool-divider"></span>
+                  <button class="tool-button" aria-label="Más opciones" title="Más opciones">···</button>
+                </div>
+              </div>
+            </article>
+
+            <div class="suggestion-row" id="suggestionRow">
+              <span class="suggestion-label">SEGUIR CON</span>
+              <button class="suggestion" data-prompt="Compará con la semana pasada">↗ <span>Comparar con la semana pasada</span></button>
+              <button class="suggestion" data-prompt="¿Qué producto se vendió más?">◫ <span>Ver producto más vendido</span></button>
+            </div>
+          </div>
+        </section>
+
+        <footer class="composer-wrap">
+          <div class="approval-note"><span class="lock-icon">⌑</span> FedericoAI te va a pedir permiso antes de realizar acciones.</div>
+          <form class="composer" id="chatForm">
+            <textarea id="messageInput" rows="1" placeholder="Escribí tu mensaje..." aria-label="Escribí tu mensaje"></textarea>
+            <div class="composer-bottom">
+              <div class="composer-tools">
+                <button type="button" class="composer-tool" title="Adjuntar archivo" aria-label="Adjuntar archivo">＋</button>
+                <span class="composer-divider"></span>
+                <button type="button" class="mode-button"><span class="mode-icon">✳</span> Asistente <span class="chevron">⌄</span></button>
+              </div>
+              <div class="send-side">
+                <span class="enter-hint">↵ <span>para enviar</span></span>
+                <button class="send-button" type="submit" aria-label="Enviar mensaje">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+          <div class="disclaimer">FedericoAI puede cometer errores. Revisá la información importante.</div>
+        </footer>
+      </main>
+    </div>
+    <div class="mobile-backdrop" id="backdrop"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

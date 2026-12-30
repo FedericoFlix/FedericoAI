@@ -24,6 +24,10 @@ ODOO_MCP_URL=https://tu-instancia.odoo.com/mcp
 ODOO_MCP_API_KEY=API_KEY_CON_AMBITO_MCP
 ODOO_MCP_TIMEOUT=30
 ODOO_MCP_SSE_READ_TIMEOUT=300
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5:7b
+OLLAMA_TIMEOUT=180
 GEMINI_API_KEY=API_KEY_GEMINI
 GEMINI_MODEL=MODELO_GEMINI_DISPONIBLE
 WHATSAPP_API_URL=https://graph.facebook.com
@@ -32,6 +36,19 @@ WHATSAPP_PHONE_NUMBER_ID=ID_DEL_NUMERO_DE_WHATSAPP_BUSINESS
 WHATSAPP_ACCESS_TOKEN=TOKEN_DE_WHATSAPP_BUSINESS
 WHATSAPP_TIMEOUT=30
 ```
+
+Para usar el agente sin cuota de API, instalá [Ollama para Windows](https://ollama.com/download/windows), abrí PowerShell y descargá un modelo local con:
+
+```powershell
+ollama pull qwen2.5:7b
+ollama list
+```
+
+FedericoAI usa Ollama en `http://localhost:11434` cuando `AI_PROVIDER=ollama`.
+El modelo `qwen2.5:7b` requiere varios GB de descarga y memoria disponible; el
+rendimiento depende del hardware. Ollama debe estar ejecutándose mientras usás el
+agente. La inferencia local no tiene cargo por solicitud ni cuota de API. Para volver
+a Gemini, cambiá `AI_PROVIDER=gemini` y configurá sus credenciales.
 
 La API Key MCP debe crearse en Odoo con el ámbito **MCP**. No reutilices automáticamente la API Key JSON-2: ambas conexiones mantienen credenciales separadas. El endpoint MCP es la URL de la base de datos seguida de `/mcp`.
 
@@ -72,7 +89,7 @@ no a la confirmación posterior de entrega al teléfono.
 ```text
 Usuario
   ↓ lenguaje natural
-Agent (Gemini function calling)
+Agent (Ollama o Gemini function calling)
   ↓
 Router / Plugins
   ├── cotizar → QuotationService → OdooService → JSON-2

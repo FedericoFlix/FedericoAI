@@ -10,6 +10,7 @@ from app.core.paths import PROJECT_ROOT
 from app.domain.enums import TaskAction
 from app.domain.task import Task
 from app.services.ai.gemini_client import GeminiClient
+from app.services.ai.ollama_client import OllamaClient
 from app.services.intent.intent_service import IntentService
 from app.services.odoo.odoo_mcp_client import OdooMCPClient
 from app.services.purchasing.purchase_request_service import PurchaseRequestService
@@ -20,7 +21,7 @@ class Agent:
     """Agente de FedericoAI.
 
     process() conserva el flujo determinístico existente.
-    process_ai() incorpora selección de herramientas mediante Gemini,
+    process_ai() incorpora selección de herramientas mediante Gemini u Ollama,
     consulta herramientas MCP de Odoo y mantiene las escrituras detrás de una
     aprobación explícita del usuario.
     """
@@ -81,12 +82,35 @@ class Agent:
             return self._ai_client, self._ai_model
 
         load_dotenv(PROJECT_ROOT / ".env")
+        provider = os.getenv("AI_PROVIDER", "gemini").strip().lower()
+        if provider == "ollama":
+            model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b").strip()
+            base_url = os.getenv(
+                "OLLAMA_BASE_URL", "http://localhost:11434"
+            ).strip()
+            try:
+                timeout = float(os.getenv("OLLAMA_TIMEOUT", "180"))
+            except ValueError as error:
+                raise RuntimeError(
+                    "OLLAMA_TIMEOUT debe ser un número de segundos."
+                ) from error
+            if not model or not base_url:
+                raise RuntimeError(
+                    "Configurá OLLAMA_MODEL y OLLAMA_BASE_URL en el archivo .env."
+                )
+            self._ai_client = OllamaClient(base_url=base_url, timeout=timeout)
+            self._ai_model = model
+            return self._ai_client, self._ai_model
+
+        if provider != "gemini":
+            raise RuntimeError("AI_PROVIDER debe ser 'ollama' o 'gemini'.")
+
         api_key = os.getenv("GEMINI_API_KEY", "")
         model = os.getenv("GEMINI_MODEL", "")
         if not api_key or not model:
             raise RuntimeError(
-                "Para usar el agente configurá GEMINI_API_KEY y "
-                "GEMINI_MODEL en el archivo .env."
+                "Para usar Gemini configurá GEMINI_API_KEY y GEMINI_MODEL; "
+                "para usar Ollama local configurá AI_PROVIDER=ollama."
             )
 
         try:

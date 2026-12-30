@@ -43,19 +43,78 @@ function addUserMessage(text) {
   `);
 }
 
-function addAssistantMessage() {
-  window.setTimeout(() => {
-    addMessage("", "assistant", () => `
+function addAssistantMessage(text) {
+  window.setTimeout(async () => {
+    const placeholder = document.createElement("article");
+    placeholder.className = "message assistant-message pending-message";
+    placeholder.innerHTML = `
       <div class="assistant-mark" aria-hidden="true">
         <svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 27 9.75v12.5L16 28.5 5 22.25V9.75L16 3.5Z" stroke="currentColor" stroke-width="1.5"/><path d="m11 20 5-10 5 10m-7.5-4h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </div>
       <div class="message-body">
-        <div class="message-meta"><span>FedericoAI</span><time>ahora</time><span class="reply-status"><i></i> Demo</span></div>
-        <div class="assistant-copy"><p>Esta interfaz es un <strong>prototipo visual independiente</strong>. Cuando se conecte con FedericoAI, acá aparecerán las respuestas del modelo y los resultados de sus herramientas.</p><p>Por ahora, ningún dato se envía ni se ejecutan acciones.</p></div>
-        <div class="message-tools"><button class="tool-button" aria-label="Copiar respuesta" title="Copiar respuesta">▢</button></div>
-      </div>
-    `);
+        <div class="message-meta"><span>FedericoAI</span><time>ahora</time><span class="reply-status"><i></i> Pensando</span></div>
+        <div class="assistant-copy"><p>Consultando el modelo local...</p></div>
+      </div>`;
+    chatContent.append(placeholder);
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+      const result = await response.json();
+      placeholder.remove();
+      if (!response.ok || result.status === "error") {
+        throw new Error(result.message || "No se pudo consultar Ollama.");
+      }
+      addMessage("", "assistant", () => `
+        <div class="assistant-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 27 9.75v12.5L16 28.5 5 22.25V9.75L16 3.5Z" stroke="currentColor" stroke-width="1.5"/><path d="m11 20 5-10 5 10m-7.5-4h5" stroke="currentColor" stroke-width="1.7" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>
+        </div>
+        <div class="message-body">
+          <div class="message-meta"><span>FedericoAI</span><time>ahora</time><span class="reply-status"><i></i> Ollama</span></div>
+          <div class="assistant-copy">${escapeHtml(result.message).replace(/\n/g, "<br>")}</div>
+          <div class="message-tools"><button class="tool-button" aria-label="Copiar respuesta" title="Copiar respuesta">▢</button></div>
+        </div>
+      `);
+    } catch (error) {
+      placeholder.remove();
+      addMessage("", "assistant", () => `
+        <div class="assistant-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 27 9.75v12.5L16 28.5 5 22.25V9.75L16 3.5Z" stroke="currentColor" stroke-width=\"1.5\"/><path d=\"m11 20 5-10 5 10m-7.5-4h5\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>
+        </div>
+        <div class="message-body">
+          <div class="message-meta"><span>FedericoAI</span><time>ahora</time><span class="reply-status"><i></i> Sin conexión</span></div>
+          <div class="assistant-copy"><p>${escapeHtml(error.message)}</p></div>
+        </div>
+      `);
+    }
   }, 420);
+}
+
+async function refreshOllamaStatus() {
+  const label = document.querySelector(".local-top");
+  const on = document.querySelector(".local-on");
+  if (!label || !on) return;
+  try {
+    const response = await fetch("/api/status");
+    const status = await response.json();
+    if (status.status === "ready") {
+      on.textContent = "ACTIVA";
+      label.title = `${status.provider}: ${status.model}`;
+    } else if (status.status === "model_missing") {
+      on.textContent = "MODELO";
+      label.title = `Descargá ${status.model} con: ollama pull ${status.model}`;
+      showToast(`Modelo no encontrado: ${status.model}`);
+    } else {
+      on.textContent = "OFFLINE";
+      label.title = "Ollama no está disponible";
+    }
+  } catch {
+    on.textContent = "OFFLINE";
+  }
 }
 
 function sendMessage(text) {
@@ -65,7 +124,7 @@ function sendMessage(text) {
   addUserMessage(value);
   input.value = "";
   input.style.height = "auto";
-  addAssistantMessage();
+  addAssistantMessage(value);
 }
 
 form.addEventListener("submit", (event) => {
@@ -90,6 +149,7 @@ document.querySelectorAll(".suggestion").forEach((button) => {
 });
 
 document.querySelector("#newChat").addEventListener("click", () => {
+  fetch("/api/reset", { method: "POST" }).catch(() => {});
   chatContent.innerHTML = `
     <div class="date-divider"><span></span><small>NUEVA CONVERSACIÓN</small><span></span></div>
     <div class="empty-state"><div class="assistant-mark"><svg viewBox="0 0 32 32" fill="none"><path d="M16 3.5 27 9.75v12.5L16 28.5 5 22.25V9.75L16 3.5Z" stroke="currentColor" stroke-width="1.5"/><path d="m11 20 5-10 5 10m-7.5-4h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1>¿En qué te puedo ayudar?</h1><p>Preguntá lo que necesites. FedericoAI te acompaña en tu trabajo.</p></div>
@@ -121,6 +181,8 @@ document.querySelectorAll(".conversation").forEach((button) => {
     closeSidebar();
   });
 });
+
+refreshOllamaStatus();
 
 chatContent.addEventListener("click", async (event) => {
   const button = event.target.closest(".tool-button[aria-label^='Copiar']");

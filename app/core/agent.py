@@ -2,6 +2,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 from uuid import uuid4
 
 from dotenv import load_dotenv
@@ -174,7 +175,7 @@ class Agent:
             counter += 1
         return candidate
 
-    async def _build_ai_tools(self, odoo_plugin, catalog=None):
+    async def _build_ai_tools(self, odoo_plugin, catalog=None, read_only_only=False):
         if catalog is None:
             catalog = await odoo_plugin.mcp_client.list_tools()
         if not catalog.get("success"):
@@ -191,6 +192,8 @@ class Agent:
             if not original_name:
                 continue
             if original_name == "ai_tool_mcp_retrieve_initial_context":
+                continue
+            if read_only_only and not mcp_tool.get("read_only_hint", False):
                 continue
 
             function_name = self._function_name(original_name, used_names)
@@ -489,8 +492,8 @@ class Agent:
                     + "\n[Contexto inicial truncado por tamaño]"
                 )
             context_suffix = (
-                "\n\nContexto inicial recuperado de Odoo. Usalo como referencia "
-                "para interpretar modelos, campos y relaciones:\n"
+                "\n\nContexto inicial de usuario, zona horaria y compañías "
+                "recuperado de Odoo:\n"
                 f"{context_text}"
             )
 
@@ -501,6 +504,10 @@ class Agent:
                 "Respondé en español. Usá las herramientas disponibles para "
                 "consultar o ejecutar tareas; no inventes datos ni afirmes "
                 "que una operación se realizó sin recibir su resultado. "
+                "Para consultas de lectura en Odoo, identificá el modelo y los "
+                "campos con las herramientas de metadatos cuando sea necesario; "
+                "después usá ai_tool_search para obtener registros o "
+                "ai_tool_read_group para agregaciones. No inventes campos. "
                 "Para costos y solicitudes de proveedores, preferí "
                 "cotizar_producto porque aplica las reglas de negocio propias. "
                 "No envíes solicitudes a proveedores por fuera del flujo "
@@ -517,6 +524,30 @@ class Agent:
             + context_suffix,
         }
 
+    @staticmethod
+    def _requires_write_tools(message):
+        normalized = unicodedata.normalize("NFKD", message.casefold())
+        normalized = "".join(
+            character
+            for character in normalized
+            if not unicodedata.combining(character)
+        )
+        if re.search(
+            r"\b(crea\w*|crear|registra\w*|actualiza\w*|modifica\w*|"
+            r"cambia\w*|elimina\w*|borra\w*|anula\w*|confirma\w*|"
+            r"envia\w*|manda\w*|aprueba\w*|genera\w*|hacer)\b",
+            normalized,
+        ):
+            return True
+        if re.search(
+            r"\b(muestra\w*|mostra\w*|indica\w*|dame|pasame|busca\w*|"
+            r"lista\w*|consulta\w*|decime|ver|saber|cual|que|cuanto|saldo|"
+            r"ultima|ultimo|ultimos|ultimas)\b",
+            normalized,
+        ):
+            return False
+        return True
+
     async def process_ai(self, message: str) -> dict:
         """Resuelve una instrucción en lenguaje natural usando herramientas."""
         if not message or not message.strip():
@@ -526,7 +557,14 @@ class Agent:
             client, model = self._get_ai_client()
             odoo_plugin = self._get_odoo_plugin()
             catalog = await self._get_tool_catalog(odoo_plugin)
-            tools, tool_map = await self._build_ai_tools(odoo_plugin, catalog)
+            read_only_only = isinstance(client, OllamaClient) and not (
+                self._requires_write_tools(message)
+            )
+            tools, tool_map = await self._build_ai_tools(
+                odoo_plugin,
+                catalog,
+                read_only_only=read_only_only,
+            )
             initial_context = await self._load_initial_context(odoo_plugin, catalog)
 
             if not self._conversation_messages:
@@ -638,7 +676,9 @@ class Agent:
                         result = self._capture_pdf_result(result)
                         if result.get("pdf_document"):
                             tools, tool_map = await self._build_ai_tools(
-                                odoo_plugin, catalog
+                                odoo_plugin,
+                                catalog,
+                                read_only_only=read_only_only,
                             )
 
                     self._conversation_messages.append(

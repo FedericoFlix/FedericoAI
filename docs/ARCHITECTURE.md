@@ -24,10 +24,11 @@ agent_console.py
 de Odoo se recupera una sola vez por conversación y el catálogo MCP se cachea
 durante esa conversación. `reset_conversation()` elimina ese estado en memoria.
 
-Gemini se integra mediante `google-genai`. El adaptador convierte el historial
-interno a contenidos de Gemini y desactiva la ejecución automática de funciones.
+Gemini se integra mediante `google-genai` y Ollama mediante su API HTTP local.
 FedericoAI recibe y ejecuta las llamadas después de aplicar sus controles de
-aprobación.
+aprobación. Para consultas de lectura enviadas a Ollama, solo se exponen las
+herramientas MCP marcadas como read-only; las solicitudes de escritura conservan
+el catálogo completo y requieren aprobación como antes.
 
 ## Seguridad
 

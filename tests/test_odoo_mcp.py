@@ -164,6 +164,53 @@ def test_normalize_tool_reads_mcp_readonly_annotation():
     assert normalized["input_schema"]["type"] == "object"
 
 
+def test_ollama_read_queries_only_receive_readonly_mcp_tools():
+    plugin = OdooPlugin()
+    agent = Agent(Router(FakeManager(plugin)))
+    catalog = {
+        "success": True,
+        "tools": [
+            {
+                "name": "ai_tool_search",
+                "description": "Search for records",
+                "input_schema": {"type": "object", "properties": {}},
+                "read_only_hint": True,
+            },
+            {
+                "name": "ai_tool_create_records",
+                "description": "Create records",
+                "input_schema": {"type": "object", "properties": {}},
+                "read_only_hint": False,
+            },
+            {
+                "name": "ai_tool_mcp_retrieve_initial_context",
+                "description": "Retrieve initial context",
+                "input_schema": {"type": "object", "properties": {}},
+                "read_only_hint": True,
+            },
+        ],
+    }
+
+    tools, tool_map = asyncio.run(
+        agent._build_ai_tools(plugin, catalog, read_only_only=True)
+    )
+    names = {tool["function"]["name"] for tool in tools}
+
+    assert "odoo_ai_tool_search" in names
+    assert "odoo_ai_tool_create_records" not in names
+    assert "odoo_ai_tool_create_records" not in tool_map
+    assert "cotizar_producto" in names
+    assert "preparar_compra" in names
+
+
+def test_write_intent_detection_for_ollama_tool_filtering():
+    assert Agent._requires_write_tools("Creá una orden de compra")
+    assert Agent._requires_write_tools("Enviá el documento al proveedor")
+    assert Agent._requires_write_tools("Necesito una orden de compra para papel")
+    assert not Agent._requires_write_tools("¿Cuál es la última orden de compra?")
+    assert not Agent._requires_write_tools("Mostrame el saldo de la cuenta banco")
+
+
 def test_extract_pdf_from_normalized_mcp_resource():
     result = OdooMCPClient._normalize_call_result(
         "report_purchase_order",

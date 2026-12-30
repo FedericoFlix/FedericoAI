@@ -6,8 +6,8 @@ from uuid import uuid4
 
 from dotenv import load_dotenv
 
-from app.core.paths import PROJECT_ROOT
 from app.core.config import Config
+from app.core.paths import PROJECT_ROOT
 from app.domain.enums import TaskAction
 from app.domain.task import Task
 from app.services.ai.gemini_client import GeminiClient
@@ -84,9 +84,11 @@ class Agent:
 
         load_dotenv(PROJECT_ROOT / ".env")
         ai_config = Config().get().get("ai", {})
-        provider = os.getenv(
-            "AI_PROVIDER", ai_config.get("provider", "gemini")
-        ).strip().lower()
+        provider = (
+            os.getenv("AI_PROVIDER", ai_config.get("provider", "gemini"))
+            .strip()
+            .lower()
+        )
         if provider == "ollama":
             ollama_config = ai_config.get("ollama", {})
             model = os.getenv(
@@ -107,11 +109,26 @@ class Agent:
                 raise RuntimeError(
                     "OLLAMA_TIMEOUT debe ser un número de segundos."
                 ) from error
+            try:
+                context_length = int(
+                    os.getenv(
+                        "OLLAMA_CONTEXT_LENGTH",
+                        ollama_config.get("context_length", 16384),
+                    )
+                )
+            except (TypeError, ValueError) as error:
+                raise RuntimeError(
+                    "OLLAMA_CONTEXT_LENGTH debe ser un número entero de tokens."
+                ) from error
             if not model or not base_url:
                 raise RuntimeError(
                     "Configurá OLLAMA_MODEL y OLLAMA_BASE_URL en el archivo .env."
                 )
-            self._ai_client = OllamaClient(base_url=base_url, timeout=timeout)
+            self._ai_client = OllamaClient(
+                base_url=base_url,
+                timeout=timeout,
+                context_length=context_length,
+            )
             self._ai_model = model
             return self._ai_client, self._ai_model
 
@@ -120,9 +137,7 @@ class Agent:
 
         gemini_config = ai_config.get("gemini", {})
         api_key = os.getenv("GEMINI_API_KEY", "")
-        model = os.getenv(
-            "GEMINI_MODEL", gemini_config.get("model", "")
-        ).strip()
+        model = os.getenv("GEMINI_MODEL", gemini_config.get("model", "")).strip()
         if not api_key or not model:
             raise RuntimeError(
                 "Para usar Gemini configurá GEMINI_API_KEY y GEMINI_MODEL; "
@@ -651,9 +666,9 @@ class Agent:
                 return {
                     "status": "error",
                     "message": (
-                        "Gemini rechazó la solicitud por límite de uso. Esperá a "
-                        "que se renueve la cuota o revisá los límites del proyecto "
-                        "de Google AI."
+                        "El proveedor de IA rechazó la solicitud por límite de uso. "
+                        "Esperá a que se renueve la cuota, revisá sus límites o "
+                        "conectá un proveedor disponible."
                     ),
                 }
             return {

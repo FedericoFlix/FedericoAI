@@ -4,7 +4,8 @@
 
 FedericoAI es un agente conversacional para Odoo con arquitectura híbrida.
 Construir sobre el código existente y conservar los plugins actuales.
-El proveedor de IA es Gemini mediante el SDK oficial `google-genai`.
+Los proveedores de IA admitidos son Gemini mediante `google-genai` y Ollama
+mediante su API HTTP local.
 
 ## Reglas permanentes
 

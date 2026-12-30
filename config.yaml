@@ -30,6 +30,7 @@ ai:
     base_url: http://localhost:11434
     model: qwen2.5:7b
     timeout: 180
+    context_length: 16384
 
   gemini:
     model: ""

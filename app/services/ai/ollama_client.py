@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 from types import SimpleNamespace
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
@@ -11,9 +11,15 @@ from uuid import uuid4
 class OllamaClient:
     """Cliente local de Ollama compatible con el flujo de herramientas del agente."""
 
-    def __init__(self, base_url="http://localhost:11434", timeout=180):
+    def __init__(
+        self,
+        base_url="http://localhost:11434",
+        timeout=180,
+        context_length=16384,
+    ):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.context_length = context_length
         self._function_names_by_id = {}
 
     @staticmethod
@@ -98,6 +104,15 @@ class OllamaClient:
             raise RuntimeError(
                 f"Ollama respondió HTTP {error.code}: {details}"
             ) from error
+        except URLError as error:
+            raise RuntimeError(
+                "No se pudo conectar con Ollama. Verificá que esté ejecutándose "
+                "en la URL configurada."
+            ) from error
+        except TimeoutError as error:
+            raise RuntimeError(
+                "Ollama excedió el tiempo de espera configurado."
+            ) from error
 
     @staticmethod
     def _normalize_response(response):
@@ -116,9 +131,7 @@ class OllamaClient:
                     id=call.get("id") or str(uuid4()),
                     function=SimpleNamespace(
                         name=function.get("name", ""),
-                        arguments=json.dumps(
-                            arguments, ensure_ascii=False
-                        ),
+                        arguments=json.dumps(arguments, ensure_ascii=False),
                     ),
                 )
             )
@@ -147,9 +160,7 @@ class OllamaClient:
             tool_calls=tool_calls,
             model_dump=model_dump,
         )
-        return SimpleNamespace(
-            choices=[SimpleNamespace(message=assistant_message)]
-        )
+        return SimpleNamespace(choices=[SimpleNamespace(message=assistant_message)])
 
     async def generate(self, **kwargs):
         payload = {
@@ -157,6 +168,7 @@ class OllamaClient:
             "messages": self._convert_messages(kwargs.get("messages", [])),
             "stream": False,
             "options": {
+                "num_ctx": self.context_length,
                 "num_predict": kwargs.get("max_completion_tokens", 2048),
             },
         }

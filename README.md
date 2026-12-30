@@ -4,13 +4,13 @@ Asistente IA modular con arquitectura híbrida de Odoo MCP y JSON-2.
 
 ## Estado actual
 
-La base v0.8 se amplió con Gemini, contexto inicial automático, memoria por sesión,
+La base v0.8 se amplió con proveedores de IA locales o cloud, contexto inicial automático, memoria por sesión,
 continuidad después de aprobación, preparación de solicitudes multiartículo y
 envío de PDFs por WhatsApp Business Cloud API con aprobación separada.
 
 - **MCP:** descubrimiento dinámico e invocación de herramientas expuestas por Odoo.
 - **JSON-2:** se mantiene como conexión especializada del cotizador y para las reglas de negocio determinísticas.
-- **Agente IA:** `Agent.process_ai()` utiliza el SDK oficial de Gemini para interpretar instrucciones y llamar herramientas.
+- **Agente IA:** `Agent.process_ai()` usa Ollama local o el SDK oficial de Gemini para interpretar instrucciones y llamar herramientas.
 - **Aprobaciones:** las herramientas MCP sin `readOnlyHint=true` quedan bloqueadas hasta una aprobación explícita. Las aprobaciones pendientes vencen a los 10 minutos.
 - **Compatibilidad:** `Agent.process()` y los plugins `cotizar`, `mail` y `whatsapp` se conservan.
 
@@ -28,6 +28,7 @@ AI_PROVIDER=ollama
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:7b
 OLLAMA_TIMEOUT=180
+OLLAMA_CONTEXT_LENGTH=16384
 GEMINI_API_KEY=API_KEY_GEMINI
 GEMINI_MODEL=MODELO_GEMINI_DISPONIBLE
 WHATSAPP_API_URL=https://graph.facebook.com

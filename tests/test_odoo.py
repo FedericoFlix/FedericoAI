@@ -16,6 +16,8 @@ class MockResponse:
 
 
 def test_odoo_search_read(monkeypatch):
+    monkeypatch.setenv("ODOO_URL", "https://example.odoo.test")
+    monkeypatch.setenv("ODOO_API_KEY", "test-api-key")
     service = OdooService()
 
     captured = {}
@@ -41,8 +43,10 @@ def test_odoo_search_read(monkeypatch):
     assert "/json/2/purchase.order/search_read" in captured["url"]
 
 
-def test_odoo_configuration_loaded():
+def test_odoo_configuration_loaded(monkeypatch):
+    monkeypatch.setenv("ODOO_URL", "https://example.odoo.test")
+    monkeypatch.setenv("ODOO_API_KEY", "test-api-key")
     service = OdooService()
 
-    assert service.url == "https://flix-instrumentacion.odoo.com"
+    assert service.url == "https://example.odoo.test"
     assert bool(service.api_key)
